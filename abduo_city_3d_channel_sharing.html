@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101b20">
+<title>ABDUO CITY — 3D World</title>
+<style>
+:root{--glass:rgba(12,24,28,.78);--line:rgba(255,255,255,.16);--white:#f4fbf6;--muted:#b7c9bf;--mint:#80d6a0;--gold:#f4cb69}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc9c1;color:var(--white);font-family:Tahoma,Arial,sans-serif}
+#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;outline:none}
+.hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:17px;z-index:2}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.brand,.stats,.actions,.panel,.hint,.mobile-controls{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);border-radius:15px;padding:10px 14px;box-shadow:0 8px 30px #10231c35}
+.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#63bd85,#226342);font-size:21px}
+.brand strong{font-size:17px;letter-spacing:.5px}.brand strong span{color:var(--mint)}.brand small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.righttop{display:flex;gap:8px;align-items:flex-start}.stats{display:flex;gap:8px}.chip{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);padding:10px 13px;border-radius:13px;font-size:12px;white-space:nowrap}.chip b{color:var(--gold);font-size:14px}
+button{font:inherit;cursor:pointer;color:var(--white)}.iconbtn{pointer-events:auto;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);border-radius:12px;padding:11px 13px;font-size:13px}
+.bottom{display:flex;justify-content:space-between;align-items:end;gap:12px}.panel{width:min(340px,calc(100vw - 34px));background:var(--glass);border:1px solid var(--line);border-radius:17px;padding:15px;backdrop-filter:blur(15px);box-shadow:0 10px 35px #10231c35}
+.panel h2{font-size:16px;margin:0 0 8px}.panel p{font-size:11px;color:var(--muted);line-height:1.8;margin:0 0 12px}.info-row{display:flex;justify-content:space-between;font-size:12px;padding:8px 0;border-top:1px solid #ffffff16}.info-row span{color:var(--muted)}
+.primary{border:0;border-radius:10px;padding:10px 13px;background:linear-gradient(135deg,#57b77b,#28734c);font-weight:bold;width:100%;font-size:12px}.primary:disabled{opacity:.4}
+.hint{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:13px;padding:10px 13px;font-size:11px;color:#e0eee5;line-height:1.7;max-width:310px}
+#toast{position:fixed;z-index:5;top:92px;left:50%;transform:translateX(-50%);background:#10241de8;border:1px solid #ffffff2b;border-radius:12px;padding:11px 17px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+#customModal{position:fixed;inset:0;z-index:8;background:#07130fc9;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(8px)}
+#customModal.open{display:flex}.custom-card{width:min(390px,100%);background:#142720;border:1px solid #ffffff2b;border-radius:20px;padding:20px;box-shadow:0 20px 70px #0007}
+.custom-card h2{font-size:18px;margin:0 0 6px}.custom-card p{font-size:11px;color:var(--muted);line-height:1.7;margin:0 0 16px}
+.custom-field{display:block;margin:12px 0}.custom-field span{display:block;font-size:11px;color:#c5d9cd;margin-bottom:7px}
+.custom-field select{width:100%;padding:11px;border-radius:10px;border:1px solid #ffffff28;background:#20382d;color:white}
+.custom-actions{display:flex;gap:8px;margin-top:18px}.custom-actions button{flex:1}
+.mobile-controls{display:none;grid-template-columns:repeat(3,43px);gap:5px;align-items:center;justify-items:center;pointer-events:auto}
+.mobile-controls button{width:43px;height:43px;border-radius:12px;border:1px solid var(--line);background:#10241dcc;font-size:18px;touch-action:none}
+.mobile-controls span{width:43px;height:43px}
+#loading{position:fixed;inset:0;z-index:10;background:linear-gradient(145deg,#122820,#345f4c);display:grid;place-items:center;text-align:center;transition:opacity .5s}
+#loading.hide{opacity:0;pointer-events:none}.loadbox{padding:25px}.loadbox strong{font-size:26px}.loadbox p{color:#c8dfd0;font-size:12px}
+#tasksModal{position:fixed;inset:0;z-index:9;background:#07130fc9;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(8px)}
+#tasksModal.open{display:flex}.tasks-card{width:min(560px,100%);max-height:min(82vh,760px);overflow:auto;background:#142720;border:1px solid #ffffff2b;border-radius:20px;padding:20px;box-shadow:0 20px 70px #0007}
+.tasks-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tasks-head h2{font-size:19px;margin:0}.tasks-head small{color:var(--muted);font-size:11px}
+.task-item{padding:13px;margin-top:11px;border:1px solid #ffffff20;background:#ffffff09;border-radius:13px}
+.task-title{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:bold}.task-title b{color:var(--gold);white-space:nowrap}
+.task-desc{font-size:11px;color:var(--muted);line-height:1.7;margin:7px 0 10px}
+.progress-track{height:7px;background:#ffffff18;border-radius:99px;overflow:hidden}.progress-fill{height:100%;background:linear-gradient(90deg,#57b77b,#a5e4ad);width:0%;border-radius:99px;transition:width .2s}
+.task-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px;font-size:10px;color:#c3d8ca}
+.task-foot button{border:0;background:#367d51;border-radius:8px;padding:7px 11px;font-size:10px}.task-foot button:disabled{opacity:.45}
+@media(max-width:700px){.hud{padding:10px}.brand{padding:7px 9px}.logo{width:32px;height:32px}.brand strong{font-size:14px}.brand small{font-size:9px}.stats{gap:5px}.chip{padding:8px;font-size:10px}.chip b{font-size:12px}.righttop{flex-direction:column;align-items:flex-end}.bottom{align-items:end}.panel{width:min(285px,calc(100vw - 20px));padding:12px}.panel h2{font-size:14px}.hint{display:none}.mobile-controls{display:grid}.iconbtn{padding:9px;font-size:11px}}
+</style>
+</head>
+<body>
+<div id="world"></div>
+<div id="loading"><div class="loadbox"><div style="font-size:42px">🏙️</div><strong>ABDUO <span style="color:#8de0a7">CITY</span></strong><p>جارٍ تجهيز عالمك ثلاثي الأبعاد...</p></div></div>
+<div class="hud">
+ <div class="top">
+  <div class="brand"><div class="logo">🏙️</div><div><strong>ABDUO <span>CITY</span></strong><small>عالم مجتمع ABDUO FF TV</small></div></div>
+  <div class="righttop"><div class="stats"><div class="chip">⭐ <b id="points">0</b> نقطة</div><div class="chip">🏠 المستوى <b id="level">1</b></div></div><div class="actions"><button class="iconbtn" id="tasksBtn">📋 المهام</button> <button class="iconbtn" id="customize">👤 تعديل الشخصية</button> <button class="iconbtn" id="full">⛶ ملء الشاشة</button></div></div>
+ </div>
+ <div class="bottom">
+  <section class="panel">
+   <h2 id="panelTitle">مرحبًا بك في ABDUO CITY</h2>
+   <p id="panelText">تجوّل في المدينة ثلاثية الأبعاد. اقترب من المنازل واضغط عليها لمعرفة أصحابها. اجمع النجوم لتطوير منزلك.</p>
+   <div class="info-row"><span>المنزل المحدد</span><b id="selected">لا يوجد</b></div>
+   <div class="info-row"><span>حالة المنزل</span><b id="verified">—</b></div>
+   <button class="primary" id="upgrade" disabled>تطوير المنزل — 500 ⭐</button>
+  </section>
+  <div style="display:flex;gap:12px;align-items:end"><div class="mobile-controls">
+   <span></span><button data-key="w">▲</button><span></span>
+   <button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button>
+  </div><div class="hint">⌨️ الحركة: WASD أو الأسهم<br>🖱️ اسحب لتدوير الكاميرا · عجلة الفأرة للتقريب<br>⭐ اقترب من النجوم لجمع النقاط · اضغط على منزل لتفاصيله</div></div>
+ </div>
+</div>
+<div id="toast"></div>
+<div id="tasksModal"><div class="tasks-card">
+ <div class="tasks-head"><div><h2>📋 لوحة المهام</h2><small>أنجز الأنشطة داخل المدينة واجمع نقاط التطوير</small></div><button class="iconbtn" id="closeTasks">✕</button></div>
+ <div id="taskList"></div>
+ <div style="font-size:10px;color:#9fb6a7;line-height:1.8;margin-top:14px">ملاحظة: النقاط تُحفظ على هذا الجهاز فقط في النسخة التجريبية. نقاط المشاركة تُمنح عند تنفيذ إجراء المشاركة أو نسخ الرابط؛ ولا تستطيع هذه النسخة التأكد من أن صديقك فتح الرابط أو اشترك بالفعل.</div>
+</div></div>
+<div id="customModal"><div class="custom-card">
+ <h2>تخصيص شخصيتك</h2><p>اختر مظهر شخصيتك داخل ABDUO CITY. يمكنك تغيير الألوان في أي وقت.</p>
+ <label class="custom-field"><span>لون القميص</span><select id="shirtChoice"><option value="0x356eae">أزرق</option><option value="0x2e8b57">أخضر</option><option value="0xb84b4b">أحمر</option><option value="0x6d55a5">بنفسجي</option><option value="0x333b43">أسود</option></select></label>
+ <label class="custom-field"><span>لون البشرة</span><select id="skinChoice"><option value="0xd9a47e">قمحي</option><option value="0xf0c6a0">فاتح</option><option value="0x9b674b">داكن</option></select></label>
+ <label class="custom-field"><span>لون الشعر</span><select id="hairChoice"><option value="0x29252a">أسود</option><option value="0x765037">بني</option><option value="0xc5a45a">أشقر</option></select></label>
+ <div class="custom-actions"><button class="primary" id="saveLook">حفظ المظهر</button><button class="iconbtn" id="closeCustom">إلغاء</button></div>
+</div></div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+const root=$('world');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc9c1);scene.fog=new THREE.Fog(0x9cc9c1,42,115);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,180);
+camera.position.set(15,19,23);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe6f8ff,0x638064,2.0));
+const sun=new THREE.DirectionalLight(0xfff0d6,3.1);sun.position.set(-18,32,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
+const mat=(color,rough=.9)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const grass=mat(0x75ad78),grass2=mat(0x80b77e),road=mat(0x59636a),roadLine=mat(0xe9dfb9),sidewalk=mat(0xd8d4c2),trunk=mat(0x76523b),leaf=mat(0x398354),leaf2=mat(0x5b9c61);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(180,90,0x689b6c,0x82b486);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.14;scene.add(grid);
+function box(w,h,d,material,x,y,z,parent=scene){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function roadStrip(x,z,w,d){box(w,.08,d,road,x,.01,z);}
+// street grid
+roadStrip(0,0,8,180);roadStrip(0,0,180,8);roadStrip(-25,0,5,180);roadStrip(25,0,5,180);roadStrip(0,-25,180,5);roadStrip(0,25,180,5);roadStrip(-55,0,5,180);roadStrip(55,0,5,180);roadStrip(0,-55,180,5);roadStrip(0,55,180,5);
+for(let i=-84;i<=84;i+=4){box(.16,.025,.65,roadLine,i,.07,0);box(.65,.025,.16,roadLine,0,.07,i)}
+// sidewalk ribbons
+roadStrip(-5.1,0,.8,180);roadStrip(5.1,0,.8,180);roadStrip(0,-5.1,180,.8);roadStrip(0,5.1,180,.8);
+function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(.38*s,1.45*s,.38*s,trunk,0,.72*s,0,g);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.95*s,1),Math.random()>.5?leaf:leaf2);crown.position.y=1.85*s;crown.castShadow=true;g.add(crown);let crown2=new THREE.Mesh(new THREE.IcosahedronGeometry(.58*s,1),leaf2);crown2.position.set(.35*s,2.15*s,.15*s);crown2.castShadow=true;g.add(crown2)}
+// landscaped park
+function park(x,z,w,d){let p=box(w,.18,d,mat(0x8dbd83),x,.03,z);p.material=grass2;for(let i=0;i<13;i++){let tx=x+(Math.random()-.5)*w*.8,tz=z+(Math.random()-.5)*d*.8;tree(tx,tz,.65+Math.random()*.35)}}
+park(15,-15,17,15);park(-15,15,15,17);
+for(let i=-82;i<=82;i+=9){tree(i,-8,.8);tree(i,8,.8);tree(-8,i,.8);tree(8,i,.8)}
+// benches in parks
+for(let [x,z] of [[12,-15],[17,-12],[-15,14],[-12,18]]){box(1.8,.18,.55,mat(0x916b48),x,.65,z);box(.14,.65,.14,trunk,x-.65,.32,z);box(.14,.65,.14,trunk,x+.65,.32,z)}
+// building materials and houses
+const houseData=[
+{name:'ABDUO',x:13,z:13,verified:true,level:4,color:0xe9d3ae},
+{name:'Player_07',x:-14,z:-14,verified:false,level:1,color:0xf1d7ad},
+{name:'Nour',x:14,z:-14,verified:true,level:3,color:0xd9d3ee},
+{name:'GamerDZ',x:-14,z:14,verified:false,level:2,color:0xe8c6b0},
+{name:'Yacine',x:35,z:13,verified:false,level:1,color:0xe6d4a9},
+{name:'Mira',x:-35,z:-13,verified:false,level:2,color:0xe9c4c6},
+{name:'FF_King',x:35,z:-13,verified:false,level:1,color:0xc8d9e6},
+{name:'Zaki',x:-35,z:13,verified:false,level:1,color:0xd8d8b9}
+];
+const houseMeshes=[];
+function makeHouse(data){
+ const group=new THREE.Group();group.position.set(data.x,0,data.z);scene.add(group);
+ const size=data.level>=4?4.3:data.level>=3?3.8:data.level>=2?3.3:2.8;
+ const height=data.level>=4?4.4:data.level>=3?3.8:data.level>=2?3.3:2.8;
+ const wall=mat(data.color),roofMat=mat(data.verified?0xd4a83f:0x9c5546),dark=mat(0x71523e),glass=mat(0x80bdc8,.35);
+ box(size,height,size,wall,0,height/2+.18,0,group);
+ // gabled roof made from two sloped planes
+ const roofGeo=new THREE.ConeGeometry(size*.83,1.65,4);roofGeo.rotateY(Math.PI/4);
+ const roof=new THREE.Mesh(roofGeo,roofMat);roof.position.y=height+1;roof.castShadow=true;group.add(roof);
+ box(.85,1.65,.12,dark,0,1, size/2+.07,group);
+ box(.68,.65,.1,glass,-size*.27,1.95,size/2+.08,group);
+ box(.68,.65,.1,glass,size*.27,1.95,size/2+.08,group);
+ // chimney
+ box(.45,1,.45,mat(0x9a8a7b),size*.28,height+1.35,-size*.15,group);
+ // garden base
+ box(size+1,.14,size+1,mat(0x8dbb7b),0,.12,0,group);
+ if(data.level>=2){box(1.3,.12,1.2,mat(0x65a5c8),-size*.7,.18,-size*.5,group)}
+ if(data.level>=3){for(let i=0;i<3;i++)treeAt(group,-size*.55+i*.55,-size*.68,.34)}
+ if(data.level>=4){box(size+1.5,.12,1.8,mat(0x72b8d2),0,.22,-size*.95,group)}
+ const label=document.createElement('div');label.style.cssText='position:absolute;color:white;background:#12251ddd;border:1px solid #ffffff55;border-radius:7px;padding:4px 7px;font:11px Tahoma;white-space:nowrap;pointer-events:none';label.textContent=data.name+(data.verified?' ✓':'');label.dataset.name=data.name;
+ const obj={group,data,label};houseMeshes.push(obj);return obj;
+}
+function treeAt(parent,x,z,s){let t=new THREE.Group();t.position.set(x,.2,z);parent.add(t);let a=new THREE.Mesh(new THREE.CylinderGeometry(.08*s,.12*s,.65*s,6),trunk);a.position.y=.32*s;t.add(a);let b=new THREE.Mesh(new THREE.IcosahedronGeometry(.5*s,1),leaf);b.position.y=.85*s;t.add(b)}
+houseData.forEach(makeHouse);
+// streetlamps
+for(let x=-80;x<=80;x+=10){for(let z of [-6,6]){box(.12,3,.12,mat(0x4b5552),x,1.5,z);let bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0xffe7a0,.3));bulb.position.set(x,3,z);scene.add(bulb)}}
+ // player avatar
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,0);
+let skin=mat(0xd9a47e),shirt=mat(0x356eae),pants=mat(0x26344c),hair=mat(0x29252a);
+box(.7,.85,.45,shirt,0,1.25,0,player);
+box(.48,.52,.45,skin,0,1.95,0,player);
+box(.52,.17,.49,hair,0,2.25,0,player);
+// Articulated arms: pivot at each shoulder, with forearms and hands
+const armPivots=[];
+for(const side of [-1,1]){
+ const pivot=new THREE.Group();pivot.position.set(side*.43,1.58,0);player.add(pivot);
+ box(.22,.53,.23,shirt,0,-.25,0,pivot);
+ box(.19,.37,.2,skin,0,-.67,0,pivot);
+ box(.2,.18,.21,skin,0,-.91,.015,pivot);
+ armPivots.push(pivot);
+}
+// Articulated legs: pivots at hips, thighs/shins/feet move together
+const legPivots=[];
+for(const side of [-1,1]){
+ const pivot=new THREE.Group();pivot.position.set(side*.2,.86,0);player.add(pivot);
+ box(.24,.48,.27,pants,0,-.22,0,pivot);
+ box(.22,.4,.24,pants,0,-.63,.015,pivot);
+ box(.25,.14,.38,mat(0x30363b),0,-.88,.08,pivot);
+ legPivots.push(pivot);
+}
+const playerShadow=new THREE.Mesh(new THREE.CircleGeometry(.62,20),new THREE.MeshBasicMaterial({color:0x26352c,transparent:true,opacity:.22}));playerShadow.rotation.x=-Math.PI/2;playerShadow.position.y=.02;player.add(playerShadow);
+const stars=[];const starMat=new THREE.MeshStandardMaterial({color:0xffd34e,emissive:0x8b5c09,emissiveIntensity:.45,metalness:.25,roughness:.35});
+function addStar(x,z){let g=new THREE.Group();g.position.set(x,1.05,z);let m=new THREE.Mesh(new THREE.OctahedronGeometry(.48),starMat);m.castShadow=true;g.add(m);scene.add(g);stars.push({group:g,mesh:m})}
+[[-5,-12],[5,13],[-19,0],[19,0],[0,19],[0,-19],[-31,-7],[31,7],[9,-31],[-9,31],[30,28],[-30,-28]].forEach(p=>addStar(...p));
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let selected=null;
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2200)}
+const visitedNames=new Set();try{JSON.parse(localStorage.getItem('abduoVisited')||'[]').forEach(n=>visitedNames.add(n))}catch{}
+function selectHouse(h){selected=h;if(!visitedNames.has(h.data.name)){visitedNames.add(h.data.name);visitedHomes=visitedNames.size;localStorage.setItem('abduoVisited',JSON.stringify([...visitedNames]));saveProgress();renderTasks()}$('selected').textContent=h.data.name;$('verified').textContent=h.data.verified?'موثّق ✓':'غير موثّق';$('panelTitle').textContent='منزل '+h.data.name;$('panelText').textContent='مستوى المنزل '+h.data.level+'. '+(h.data.verified?'هذا المنزل موثّق في المدينة.':'هذا المنزل لم يحصل على التوثيق بعد.');$('upgrade').disabled=true;toast('تم تحديد منزل '+h.data.name)}
+renderer.domElement.addEventListener('pointerdown',e=>{pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(houseMeshes.flatMap(h=>h.group.children),true);if(hits.length){const h=houseMeshes.find(h=>{let o=hits[0].object;while(o&&o.parent!==h.group)o=o.parent;return o&&o.parent===h.group});if(h)selectHouse(h)}});
+let points=0,level=1,starsCollected=0,visitedHomes=0,distanceWalked=0,channelRequest=false;
+try{const s=JSON.parse(localStorage.getItem('abduo3d')||'{}');points=s.points||0;level=s.level||1;starsCollected=s.starsCollected||0;visitedHomes=s.visitedHomes||0;distanceWalked=s.distanceWalked||0;channelRequest=!!s.channelRequest}catch{}
+function saveProgress(){localStorage.setItem('abduo3d',JSON.stringify({points,level,starsCollected,visitedHomes,distanceWalked,channelRequest}))}
+function updateHud(){$('points').textContent=points;$('level').textContent=level}
+const costs=[0,500,1500,3500,7000];$('upgrade').onclick=()=>{const c=costs[level];if(c&&points>=c){points-=c;level++;updateHud();localStorage.setItem('abduo3d',JSON.stringify({points,level}));toast('تم تطوير منزلك إلى المستوى '+level)}};
+updateHud();
+// Character customization, saved on this browser
+const lookDefaults={shirt:'0x356eae',skin:'0xd9a47e',hair:'0x29252a'};
+let look={...lookDefaults};try{look={...lookDefaults,...JSON.parse(localStorage.getItem('abduoLook')||'{}')}}catch{}
+function applyLook(){
+ shirt.color.setHex(Number(look.shirt));skin.color.setHex(Number(look.skin));hair.color.setHex(Number(look.hair));
+ $('shirtChoice').value=look.shirt;$('skinChoice').value=look.skin;$('hairChoice').value=look.hair;
+}
+applyLook();
+$('customize').onclick=()=>$('customModal').classList.add('open');
+$('closeCustom').onclick=()=>$('customModal').classList.remove('open');
+$('saveLook').onclick=()=>{
+ look={shirt:$('shirtChoice').value,skin:$('skinChoice').value,hair:$('hairChoice').value};
+ localStorage.setItem('abduoLook',JSON.stringify(look));applyLook();$('customModal').classList.remove('open');toast('تم حفظ مظهر شخصيتك');
+};
+// Task board
+const taskDefs=[
+ {id:'stars',title:'جامع النجوم',desc:'اجمع 3 نجوم منتشرة في المدينة.',goal:3,reward:150,progress:()=>starsCollected},
+ {id:'walk',title:'استكشف المدينة',desc:'امشِ مسافة 100 متر داخل المدينة.',goal:100,reward:100,progress:()=>Math.min(100,Math.floor(distanceWalked))},
+ {id:'homes',title:'تعرّف على الجيران',desc:'اضغط على 3 منازل مختلفة لعرض معلوماتها.',goal:3,reward:150,progress:()=>visitedHomes}
+];
+const claimedTasks=new Set();try{JSON.parse(localStorage.getItem('abduoClaimedTasks')||'[]').forEach(x=>claimedTasks.add(x))}catch{}
+function renderTasks(){
+ $('taskList').innerHTML='';
+ taskDefs.forEach(t=>{
+  const progress=Math.min(t.goal,t.progress()),done=progress>=t.goal,claimed=claimedTasks.has(t.id);
+  const item=document.createElement('div');item.className='task-item';
+  const title=document.createElement('div');title.className='task-title';
+  const name=document.createElement('span');name.textContent=t.title;
+  const reward=document.createElement('b');reward.textContent='+'+t.reward+' ⭐';
+  title.append(name,reward);
+  const desc=document.createElement('div');desc.className='task-desc';desc.textContent=t.desc;
+  const track=document.createElement('div');track.className='progress-track';
+  const fill=document.createElement('div');fill.className='progress-fill';fill.style.width=(progress/t.goal*100)+'%';track.append(fill);
+  const foot=document.createElement('div');foot.className='task-foot';
+  const status=document.createElement('span');status.textContent=claimed?'تم استلام المكافأة':done?'اكتملت المهمة':progress+'/'+t.goal;
+  const btn=document.createElement('button');btn.textContent=claimed?'مكتملة':done?'استلام المكافأة':'غير مكتملة';btn.disabled=!done||claimed;
+  btn.onclick=()=>{if(!done||claimed)return;claimedTasks.add(t.id);localStorage.setItem('abduoClaimedTasks',JSON.stringify([...claimedTasks]));points+=t.reward;saveProgress();updateHud();renderTasks();toast('حصلت على '+t.reward+' نقطة!')};
+  foot.append(status,btn);item.append(title,desc,track,foot);$('taskList').append(item);
+ });
+ const channel=document.createElement('div');channel.className='task-item';
+ channel.innerHTML='<div class="task-title"><span>📣 شارك قناة ABDUO FF TV</span><b>+25 ⭐ لكل مشاركة</b></div><div class="task-desc">شارك رابط القناة مع أصدقائك عبر تطبيقات المشاركة أو انسخ الرابط وأرسله لهم. تحصل على 25 نقطة عند تنفيذ المشاركة في هذا النموذج التجريبي.</div>';
+ const shareBtn=document.createElement('button');shareBtn.style.cssText='display:block;margin-top:10px;border:0;background:#367d51;border-radius:8px;padding:9px 13px;font-size:11px;color:white;width:100%';shareBtn.textContent='📤 مشاركة القناة +25 نقطة';
+ shareBtn.onclick=async()=>{
+  const shareData={title:'ABDUO FF TV',text:'تابع قناة ABDUO FF TV على YouTube!',url:'https://www.youtube.com/@ABDUOFFTV'};
+  try{
+   if(navigator.share){await navigator.share(shareData);points+=25;saveProgress();updateHud();toast('شكراً لمشاركة القناة! +25 نقطة');}
+   else if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(shareData.url);points+=25;saveProgress();updateHud();toast('تم نسخ رابط القناة! +25 نقطة — أرسله لأصدقائك');}
+   else{window.prompt('انسخ رابط القناة وشاركه مع أصدقائك:',shareData.url);toast('انسخ الرابط وشاركه مع أصدقائك');}
+  }catch(err){if(err && err.name!=='AbortError')toast('تعذرت المشاركة. حاول مرة أخرى.');}
+ };
+ channel.append(shareBtn);$('taskList').append(channel);
+}
+$('tasksBtn').onclick=()=>{$('tasksModal').classList.add('open');renderTasks()};
+$('closeTasks').onclick=()=>$('tasksModal').classList.remove('open');
+renderTasks();
+// camera orbit and zoom
+let yaw=.68,pitch=.65,dist=30,drag=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===2||e.shiftKey){drag=true;lastX=e.clientX;lastY=e.clientY}});
+window.addEventListener('pointerup',()=>drag=false);window.addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.006;pitch=Math.max(.25,Math.min(1.15,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY}});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+renderer.domElement.addEventListener('wheel',e=>{dist=Math.max(14,Math.min(55,dist+e.deltaY*.025))},{passive:true});
+// movement
+const keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+$('full').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+let prev=performance.now();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;
+ let mx=0,mz=0;if(keys.w||keys.arrowup)mz-=1;if(keys.s||keys.arrowdown)mz+=1;if(keys.a||keys.arrowleft)mx-=1;if(keys.d||keys.arrowright)mx+=1;
+ const moving=!!(mx||mz);
+ if(moving){const len=Math.hypot(mx,mz);mx/=len;mz/=len;const speed=7*dt;distanceWalked+=speed;player.position.x+=mx*speed;player.position.z+=mz*speed;player.position.x=THREE.MathUtils.clamp(player.position.x,-88,88);player.position.z=THREE.MathUtils.clamp(player.position.z,-88,88);player.rotation.y=Math.atan2(mx,mz);if(Math.floor(distanceWalked)%10===0)renderTasks()}
+ const stride=moving?Math.sin(now*.012)*.62:0;
+ legPivots[0].rotation.x=stride;legPivots[1].rotation.x=-stride;
+ armPivots[0].rotation.x=-stride*.8;armPivots[1].rotation.x=stride*.8;
+ armPivots[0].rotation.z=moving?-.08:0;armPivots[1].rotation.z=moving?.08:0;
+ stars.forEach((s,i)=>{s.group.rotation.y+=dt*1.4;s.group.position.y=1.05+Math.sin(now*.002+i)*.15; if(player.position.distanceTo(s.group.position)<1.35){scene.remove(s.group);stars.splice(i,1);points+=50;starsCollected++;updateHud();saveProgress();renderTasks();toast('+50 نقطة!')}});
+ const target=new THREE.Vector3(player.position.x,0,player.position.z),horizontal=dist*Math.cos(pitch);camera.position.set(target.x+Math.sin(yaw)*horizontal,target.y+dist*Math.sin(pitch),target.z+Math.cos(yaw)*horizontal);camera.lookAt(target.x,1,target.z);
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+setTimeout(()=>$('loading').classList.add('hide'),1000);
+</script>
+</body></html>
